@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+  .section-padding {
+    @apply py-16 md:py-24;
+  }
+  .section-header {
+    @apply max-w-2xl mx-auto text-center mb-12 md:mb-16;
+  }
+  .divider-soft {
+    @apply h-px w-full bg-gradient-to-l from-transparent via-coffee-200 to-transparent;
+  }
+
+  /* دکمه پایه */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2
+           px-6 py-3.5 rounded-xl
+           text-sm font-semibold
+           transition-all duration-200
+           cursor-pointer select-none
+           focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .btn svg {
+    @apply shrink-0;
+  }
+
+  /* دکمه اصلی */
+  .btn-primary {
+    @apply btn bg-brand-600 text-white
+           shadow-[0_4px_14px_0_rgba(37,99,235,0.25)]
+           hover:bg-brand-700 hover:shadow-[0_6px_20px_0_rgba(37,99,235,0.35)]
+           hover:-translate-y-0.5
+           active:translate-y-0 active:shadow-[0_2px_8px_0_rgba(37,99,235,0.2)]
+           focus-visible:ring-brand-400;
+  }
+
+  /* دکمه ثانویه (خطی) */
+  .btn-secondary {
+    @apply btn bg-white text-coffee-800
+           border-2 border-coffee-200
+           hover:border-brand-600 hover:text-brand-600 hover:bg-brand-50/50
+           hover:-translate-y-0.5
+           active:translate-y-0
+           focus-visible:ring-brand-400;
+  }
+
+  /* دکمه قهوه‌ای */
+  .btn-coffee {
+    @apply btn bg-coffee-700 text-white
+           shadow-[0_4px_14px_0_rgba(94,69,39,0.25)]
+           hover:bg-coffee-800 hover:shadow-[0_6px_20px_0_rgba(94,69,39,0.35)]
+           hover:-translate-y-0.5
+           active:translate-y-0
+           focus-visible:ring-coffee-400;
+  }
+
+  /* دکمه شبح (برای Navbar) */
+  .btn-ghost {
+    @apply btn bg-transparent text-coffee-700
+           hover:bg-coffee-100 hover:text-coffee-900
+           focus-visible:ring-coffee-300;
+  }
+
+  /* دکمه کوچک */
+  .btn-sm {
+    @apply px-4 py-2.5 text-xs rounded-lg;
+  }
+
+  /* دکمه بزرگ */
+  .btn-lg {
+    @apply px-8 py-4 text-base rounded-xl;
+  }
+
+  .card {
+    @apply bg-white rounded-xl2 p-6 shadow-card transition-all duration-300 hover:shadow-card-hover;
+  }
+  .section-title {
+    @apply text-3xl md:text-4xl font-bold text-coffee-900 mb-4;
+  }
+  .section-subtitle {
+    @apply text-base md:text-lg text-coffee-600 max-w-2xl;
+  }
+  .swiper-pagination-bullet-active {
+  background-color: #2563EB !important;
+}
+}

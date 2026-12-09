@@ -1,0 +1,62 @@
+export const portfolioItems = [
+  {
+    id: 1,
+    title: 'فروشگاه آنلاین قهوه',
+    category: 'وردپرس',
+    categoryKey: 'wordpress',
+    description: 'فروشگاه وردپرسی با درگاه پرداخت و مدیریت محصولات',
+    color: 'coffee',
+    result: '+۴۵٪ فروش',
+  },
+  {
+    id: 2,
+    title: 'داشبورد مدیریت فروش',
+    category: 'برنامه‌نویسی',
+    categoryKey: 'code',
+    description: 'سامانه اختصاصی با React و Node.js برای مدیریت فروش',
+    color: 'brand',
+    result: 'سرعت ۲ برابر',
+  },
+  {
+    id: 3,
+    title: 'سایت شرکتی صنعتی',
+    category: 'طراحی سایت',
+    categoryKey: 'design',
+    description: 'طراحی مدرن و واکنش‌گرا با تمرکز بر معرفی محصولات',
+    color: 'brand',
+    result: '+۶۰٪ بازدید',
+  },
+  {
+    id: 4,
+    title: 'بهینه‌سازی سئو کلینیک',
+    category: 'سئو',
+    categoryKey: 'seo',
+    description: 'صعود به صفحه اول گوگل برای ۲۰ کلمه کلیدی',
+    color: 'accent',
+    result: 'رتبه ۱ گوگل',
+  },
+  {
+    id: 5,
+    title: 'اپلیکیشن رزرو نوبت',
+    category: 'برنامه‌نویسی',
+    categoryKey: 'code',
+    description: 'اپلیکیشن وب رزرو آنلاین با پنل مدیریت',
+    color: 'coffee',
+    result: '۵۰۰+ کاربر فعال',
+  },
+  {
+    id: 6,
+    title: 'وبلاگ تخصصی سلامت',
+    category: 'سئو',
+    categoryKey: 'seo',
+    description: 'تولید محتوای سئوشده و رشد ترافیک ارگانیک',
+    color: 'accent',
+    result: '۳ برابر ترافیک',
+  },
+];
+
+export const portfolioColors = {
+  brand: { bg: 'bg-brand-50', text: 'text-brand-600', grad: 'from-brand-500 to-brand-700' },
+  coffee: { bg: 'bg-coffee-100', text: 'text-coffee-700', grad: 'from-coffee-500 to-coffee-700' },
+  accent: { bg: 'bg-accent-50', text: 'text-accent-600', grad: 'from-accent-500 to-accent-700' },
+};
