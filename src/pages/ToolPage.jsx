@@ -1,13 +1,15 @@
 import { useParams, Link } from 'react-router-dom';
-import { Wrench, ShieldCheck, Zap } from 'lucide-react';
-import Container from '../components/ui/Container';
+import { ArrowRight, Wrench } from 'lucide-react';
 import SEO from '../components/ui/SEO';
-import { allTools } from '../data/toolsData';
+import { getTools } from '../data/adminToolsStore';
 import JsonToTsTool from '../components/tools/JsonToTsTool';
 
 export default function ToolPage() {
   const { category, toolId } = useParams();
-  const tool = allTools.find(t => t.categoryId === category && t.id === toolId);
+  
+  const toolsData = getTools();
+  const catData = toolsData.find(c => c.id === category);
+  const tool = catData?.tools.find(t => t.id === toolId);
 
   if (!tool) {
     return (
@@ -19,59 +21,91 @@ export default function ToolPage() {
     );
   }
 
+  // آماده‌سازی کد ابزار سفارشی برای iframe تمام صفحه
+  const customSrcDoc = tool.isCustom ? `
+    <!DOCTYPE html>
+    <html lang="fa" dir="rtl">
+      <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <style>
+          html, body { 
+            margin: 0; 
+            padding: 0; 
+            width: 100%; 
+            height: 100%; 
+            font-family: 'Vazirmatn', Tahoma, sans-serif; 
+            background-color: #FAF8F5;
+          }
+          ${tool.code?.css || ''}
+        </style>
+        <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" type="text/css" />
+      </head>
+      <body>
+        ${tool.code?.html || ''}
+        <script>
+          try {
+            ${tool.code?.js || ''}
+          } catch (err) {
+            console.error('Tool Script Error:', err);
+          }
+        </script>
+      </body>
+    </html>
+  ` : null;
+
   return (
-    <div className="bg-coffee-50 min-h-screen pb-16">
+    <div className="bg-coffee-50 min-h-screen flex flex-col">
       <SEO 
         title={`${tool.title} | ابزارهای Coffee Code`}
         description={tool.desc}
         path={`/tools/${category}/${toolId}`}
       />
 
-      {/* هدر کوچک ابزار */}
-      <div className="bg-white border-b border-coffee-100 py-6 mb-8">
-        <Container>
-          <div className="flex items-center gap-2 text-sm text-coffee-500 mb-2">
-            <Link to="/" className="hover:text-brand-600">خانه</Link>
-            <span>/</span>
+      {/* نوار باریک بالا برای ناوبری (بسیار کوچک) */}
+      <div className="bg-white border-b border-coffee-100 py-3 px-4 md:px-8 shrink-0">
+        <div className="container-custom flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm text-coffee-500">
+            <Link to="/" className="hover:text-brand-600 transition-colors">خانه</Link>
+            <span className="text-coffee-300">/</span>
             <span>ابزارها</span>
-            <span>/</span>
-            <span className="text-coffee-800 font-medium">{tool.title}</span>
+            <span className="text-coffee-300">/</span>
+            <span className="text-coffee-800 font-bold flex items-center gap-1.5">
+              <Wrench size={14} className="text-brand-600" />
+              {tool.title}
+            </span>
           </div>
-          <h1 className="text-2xl font-bold text-coffee-900 flex items-center gap-2">
-            <Wrench className="text-brand-600" />
-            {tool.title}
-          </h1>
-        </Container>
+          <Link to="/tools" className="text-xs font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1 bg-brand-50 px-3 py-1.5 rounded-lg transition-colors">
+            سایر ابزارها <ArrowRight size={14} />
+          </Link>
+        </div>
       </div>
 
-      {/* بدنه ابزار */}
-      <Container>
-        <div className="bg-white rounded-2xl shadow-sm border border-coffee-100 p-2 md:p-6 mb-8">
-          {/* رندر کردن کامپوننت ابزار بر اساس آیدی */}
-          {tool.id === 'json-ts' && <JsonToTsTool />}
-          {tool.id !== 'json-ts' && (
-            <div className="text-center py-20 text-coffee-500">
-              کد این ابزار هنوز اضافه نشده است. (در حال توسعه)
-            </div>
-          )}
-        </div>
+      {/* بدنه ابزار (تمام صفحه) */}
+      <div className="flex-1 w-full relative">
+        
+        {/* اگر ابزار سفارشی بود */}
+        {tool.isCustom && customSrcDoc && (
+          <iframe
+            srcDoc={customSrcDoc}
+            title={tool.title}
+            className="absolute inset-0 w-full h-full border-none"
+          />
+        )}
 
-        {/* بخش سئوی توضیحات ابزار */}
-        <div className="max-w-4xl mx-auto bg-white rounded-2xl p-8 border border-coffee-100">
-          <h2 className="text-xl font-bold text-coffee-900 mb-4 flex items-center gap-2">
-            <Zap className="text-accent-500" />
-            درباره این ابزار
-          </h2>
-          <p className="text-coffee-600 leading-relaxed mb-4">
-            ابزار {tool.title} یکی از ابزارهای رایگان و کاربردی Coffee Code است. {tool.desc}
-            این ابزار کاملاً در مرورگر شما اجرا می‌شود و هیچ داده‌ای به سرور ارسال نمی‌شود، بنابراین امنیت و حریم خصوصی شما تضمین شده است.
-          </p>
-          <div className="flex items-center gap-2 text-sm text-accent-600 bg-accent-50 p-3 rounded-lg inline-flex">
-            <ShieldCheck size={18} />
-            ۱۰۰٪ امن و رایگان - بدون نیاز به ثبت‌نام
+        {/* اگر ابزار از پیش تعریف شده بود (مثل JSON to TS) */}
+        {!tool.isCustom && tool.id === 'json-ts' && (
+          <div className="container-custom py-8">
+            <JsonToTsTool />
           </div>
-        </div>
-      </Container>
+        )}
+        
+        {!tool.isCustom && tool.id !== 'json-ts' && (
+          <div className="flex items-center justify-center h-full text-coffee-500">
+            کد این ابزار هنوز اضافه نشده است. (در حال توسعه)
+          </div>
+        )}
+      </div>
     </div>
   );
 }

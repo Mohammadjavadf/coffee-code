@@ -1,12 +1,8 @@
 import { Navigate, Outlet } from 'react-router-dom';
-import { useAuth } from '../../context/auth';
 
 export default function ProtectedRoute() {
-  const { isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return <div className="min-h-screen flex items-center justify-center bg-coffee-50 text-coffee-600">در حال بارگذاری...</div>;
-  }
+  const token = sessionStorage.getItem('adminToken');
+  const isAuthenticated = token === 'coffee-code-admin-token';
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;

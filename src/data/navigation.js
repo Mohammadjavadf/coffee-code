@@ -4,9 +4,9 @@ export const navLinks = [
   { label: 'خانه', path: '/', icon: Home },
   { label: 'خدمات', path: '/services', icon: Briefcase },
   { label: 'ابزارها', path: '/tools', icon: Wrench },
+    { label: 'وبلاگ', path: '/blog', icon: BookOpen },
   { label: 'نمونه‌کارها', path: '/portfolio', icon: Tag },
   { label: 'درباره ما', path: '/about', icon: Users },
-  { label: 'وبلاگ', path: '/blog', icon: BookOpen },
   { label: 'سوالات متداول', path: '/faq', icon: HelpCircle },
   { label: 'تماس', path: '/contact', icon: Phone },
 ];

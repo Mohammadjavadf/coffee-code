@@ -1,15 +1,17 @@
-import { useParams,  useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, CheckCircle2, ShieldCheck, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Container from '../components/ui/Container';
 import Button from '../components/ui/Button';
 import SEO from '../components/ui/SEO';
 import { servicesDetailedData, serviceColorMap } from '../data/servicesDetailedData';
+import { getSubServicesByParent } from '../data/subServicesData';
 
 export default function ServiceDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const service = servicesDetailedData[id];
+const subServices = getSubServicesByParent(service.id);
 
   if (!service) {
     return (
@@ -203,7 +205,46 @@ export default function ServiceDetail() {
           </div>
         </Container>
       </section>
-
+{subServices.length > 0 && (
+  <section className="py-16 bg-white border-y border-coffee-100">
+    <Container>
+      <div className="text-center mb-12">
+        <h2 className="text-3xl font-bold text-coffee-900 mb-4">
+          زیرخدمت‌های {service.shortTitle}
+        </h2>
+        <p className="text-coffee-600">
+          برای مشاهده جزئیات، قیمت و امکانات هر زیرخدمت، روی آن کلیک کنید.
+        </p>
+      </div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {subServices.map((sub) => {
+          const sc = serviceColorMap[sub.color] || serviceColorMap.brand;
+          return (
+            <Link
+              key={sub.id}
+              to={`/services/${sub.id}`}
+              className="group bg-white rounded-xl2 p-6 border border-coffee-100 shadow-soft hover:shadow-card hover:-translate-y-1 transition-all duration-300 flex flex-col"
+            >
+              <div className={`w-12 h-12 flex items-center justify-center rounded-xl ${sc.bg} ${sc.text} mb-4 group-hover:scale-110 transition-transform`}>
+                <sub.icon size={24} />
+              </div>
+              <h3 className="font-bold text-coffee-900 mb-2 group-hover:text-brand-600 transition-colors">
+                {sub.shortTitle}
+              </h3>
+              <p className="text-sm text-coffee-600 leading-relaxed mb-4 flex-1">
+                {sub.tagline}
+              </p>
+              <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 group-hover:gap-2 transition-all mt-auto">
+                مشاهده جزئیات
+                <ArrowLeft size={16} />
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </Container>
+  </section>
+)}
       {/* روند کار */}
       <section className="py-16 md:py-24 bg-white">
         <Container>

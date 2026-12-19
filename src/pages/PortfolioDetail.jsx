@@ -1,266 +1,297 @@
-import { useParams, Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, TrendingUp, Calendar, User, Clock, CheckCircle2, Target, Lightbulb, Coffee, ExternalLink } from 'lucide-react';
-import { motion } from 'framer-motion';
-import Container from '../components/ui/Container';
-import Button from '../components/ui/Button';
-import { portfolioData, portfolioColorMap } from '../data/portfolioData';
-import SEO from '../components/ui/SEO';
+import { useState, useEffect } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Coffee,
+  ExternalLink,
+  Lightbulb,
+  ListOrdered,
+} from "lucide-react";
+import Container from "../components/ui/Container";
+import Button from "../components/ui/Button";
+import SEO from "../components/ui/SEO";
+import { getPortfolioItems } from "../data/adminPortfolioStore";
 
 export default function PortfolioDetail() {
-  const { id } = useParams();
+  const { slug } = useParams();
   const navigate = useNavigate();
-  const project = portfolioData.find((p) => p.id === Number(id));
+  const [project, setProject] = useState(null);
+  const [allProjects, setAllProjects] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProject = async () => {
+      setLoading(true);
+      try {
+        const data = await getPortfolioItems();
+        const safeData = Array.isArray(data) ? data : [];
+        setAllProjects(safeData);
+        const found = safeData.find((p) => p.slug === slug);
+        setProject(found || null);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProject();
+  }, [slug]);
+
+  if (loading)
+    return (
+      <div className="min-h-screen flex items-center justify-center text-coffee-500">
+        در حال بارگذاری...
+      </div>
+    );
 
   if (!project) {
     return (
       <div className="container-custom section-padding text-center">
         <div className="text-6xl mb-4">☕</div>
-        <h1 className="text-2xl font-bold text-coffee-900 mb-4">پروژه پیدا نشد</h1>
-        <p className="text-coffee-600 mb-6">شاید آدرس را اشتباه وارد کردی.</p>
-        <Button to="/portfolio" variant="primary">بازگشت به نمونه‌کارها</Button>
+        <h1 className="text-2xl font-bold text-coffee-900 mb-4">
+          پروژه پیدا نشد
+        </h1>
+        <Button to="/portfolio" variant="primary">
+          بازگشت
+        </Button>
       </div>
     );
   }
 
-  const c = portfolioColorMap[project.color];
-  const related = portfolioData.filter((p) => p.id !== project.id && p.category === project.category).slice(0, 3);
-  const currentIndex = portfolioData.findIndex((p) => p.id === project.id);
-  const prev = portfolioData[currentIndex - 1];
-  const next = portfolioData[currentIndex + 1];
+  const currentIndex = allProjects.findIndex((p) => p.id == project.id);
+  const prev = currentIndex > 0 ? allProjects[currentIndex - 1] : null;
+  const next =
+    currentIndex < allProjects.length - 1
+      ? allProjects[currentIndex + 1]
+      : null;
+
+  const displayTags = Array.isArray(project.tags) ? project.tags : [];
+  const displayServices = Array.isArray(project.services)
+    ? project.services
+    : [];
+  const displayProcess = Array.isArray(project.process)
+    ? project.process.filter((p) => p.title)
+    : [];
 
   return (
     <div className="bg-white">
-        <SEO 
-  title={project.title}
-  description={project.description}
-  path={`/portfolio/${project.id}`}
-/>
-      {/* هدر */}
-      <section className={`relative overflow-hidden bg-gradient-to-br ${c.grad} py-16 md:py-20`}>
-        <div
-          className="absolute inset-0 opacity-10 pointer-events-none"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
-            backgroundSize: '24px 24px',
-          }}
-        />
-        <Container className="relative">
-          <button
-            onClick={() => navigate('/portfolio')}
-            className="inline-flex items-center gap-1.5 text-white/80 hover:text-white text-sm mb-6 transition-colors"
-          >
-            <ArrowRight size={16} />
-            بازگشت به نمونه‌کارها
-          </button>
+      <SEO
+        title={project.title}
+        description={project.description}
+        path={`/portfolio/${project.id}`}
+      />
 
-          <div className="grid lg:grid-cols-3 gap-8 items-center">
-            <div className="lg:col-span-2">
-              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-white/95 text-coffee-900 mb-4">
-                {project.categoryLabel}
+      {/* هدر با عکس شاخص (طرح جدید) */}
+      <section className="relative bg-coffee-50 py-8 md:py-12">
+        <Container>
+          <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            {/* متن سمت راست */}
+            <div>
+              <button
+                onClick={() => navigate("/portfolio")}
+                className="inline-flex items-center gap-1.5 text-coffee-500 hover:text-brand-600 text-sm mb-6 transition-colors"
+              >
+                <ArrowRight size={16} /> بازگشت به نمونه‌کارها
+              </button>
+              <span className="inline-block px-3 py-1 rounded-full text-xs font-bold bg-brand-50 text-brand-600 mb-4">
+                {project.categoryLabel || project.category}
               </span>
-              <h1 className="text-2xl md:text-4xl font-bold text-white leading-tight mb-4">
+              <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold text-coffee-900 leading-tight mb-4">
                 {project.title}
               </h1>
-<p className="text-white/85 leading-relaxed max-w-2xl mb-6">
-  {project.description}
-</p>
+              <p className="text-base md:text-lg text-coffee-600 leading-relaxed mb-6">
+                {project.description}
+              </p>
 
-{project.url && (
-  <a
-    href={project.url}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-coffee-900 text-sm font-semibold hover:bg-coffee-50 transition-colors shadow-soft"
-  >
-    <ExternalLink size={16} />
-    مشاهده سایت
-  </a>
-)}
+              {displayServices.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {displayServices.map((s) => (
+                    <span
+                      key={s}
+                      className="px-3 py-1 rounded-md text-xs bg-white text-coffee-700 border border-coffee-200"
+                    >
+                      {s}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* کارت اطلاعات */}
-            <div className="bg-white/10 backdrop-blur-sm rounded-xl2 p-6 border border-white/20">
-              <div className="space-y-3 text-sm">
-                <div className="flex items-center gap-2 text-white/90">
-                  <User size={16} className="text-white/60 shrink-0" />
-                  <span className="text-white/60">کارفرما:</span>
-                  <span className="font-semibold">{project.client}</span>
+            {/* عکس شاخص سمت چپ (طرح جدید) */}
+            <div className="relative">
+<div className="relative rounded-3xl overflow-hidden shadow-2xl border-4 border-white bg-white">
+  {project.image ? (
+<img 
+  src={
+    project.image 
+      ? (project.image.startsWith('http') || project.image.startsWith('data:') 
+          ? project.image 
+          : `/${project.image}`)
+      : ''
+  }
+  alt={project.imageAlt || project.title} 
+  className="w-full h-full object-cover" 
+/>
+  ) : (
+    <div className="w-full h-64 bg-coffee-100 flex items-center justify-center">
+      <span className="text-coffee-400">بدون تصویر</span>
+    </div>
+  )}
+</div>
+              {/* المان تزئینی */}
+              <div className="absolute -bottom-4 -right-4 bg-brand-600 text-white rounded-2xl px-4 py-3 shadow-lg hidden md:block">
+                <div className="text-xs font-semibold">
+                  {project.categoryLabel}
                 </div>
-                <div className="flex items-center gap-2 text-white/90">
-                  <Calendar size={16} className="text-white/60 shrink-0" />
-                  <span className="text-white/60">سال:</span>
-                  <span className="font-semibold">{project.year}</span>
-                </div>
-                <div className="flex items-center gap-2 text-white/90">
-                  <Clock size={16} className="text-white/60 shrink-0" />
-                  <span className="text-white/60">مدت:</span>
-                  <span className="font-semibold">{project.duration}</span>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1.5 mt-4 pt-4 border-t border-white/20">
-                {project.services.map((s) => (
-                  <span key={s} className="px-2.5 py-1 rounded-md text-[11px] bg-white/15 text-white">
-                    {s}
-                  </span>
-                ))}
               </div>
             </div>
           </div>
         </Container>
       </section>
 
-      {/* نتایج */}
-      <section className="py-10 bg-white border-b border-coffee-100">
-        <Container>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {project.results.map((r, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 15 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.4, delay: i * 0.1 }}
-                className={`${c.bg} rounded-xl p-5 text-center border ${c.border || 'border-coffee-100'}`}
-              >
-                <TrendingUp size={20} className={`mx-auto mb-2 ${c.text}`} />
-                <div className={`text-2xl font-bold ${c.text} mb-1`}>{r.value}</div>
-                <div className="text-xs text-coffee-600">{r.label}</div>
-              </motion.div>
-            ))}
-          </div>
-        </Container>
-      </section>
 
-      {/* چالش و راه‌حل */}
+
       <section className="py-16 md:py-20">
         <Container>
-          <div className="max-w-3xl mx-auto space-y-10">
-            {/* چالش */}
-            <div>
-              <h2 className="text-xl md:text-2xl font-bold text-coffee-900 mb-4 flex items-center gap-2">
-                <span className="w-10 h-10 rounded-xl bg-red-50 text-red-500 flex items-center justify-center">
-                  <Target size={20} />
-                </span>
-                چالش پروژه
-              </h2>
-              <p className="text-coffee-700 leading-loose">{project.challenge}</p>
-            </div>
+          <div className="max-w-3xl mx-auto">
+            <h2 className="text-2xl md:text-3xl font-bold text-coffee-900 mb-6 flex items-center gap-2">
+              <span className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                <Lightbulb size={20} />
+              </span>{" "}
+              درباره این پروژه
+            </h2>
+            <div
+              className="text-coffee-700 leading-loose whitespace-pre-wrap mb-12 blog-article"
+              dangerouslySetInnerHTML={{
+                __html:
+                  project.fullDescription || "توضیحات تکمیلی ثبت نشده است.",
+              }}
+            />
 
-            {/* راه‌حل */}
-            <div>
-              <h2 className="text-xl md:text-2xl font-bold text-coffee-900 mb-4 flex items-center gap-2">
-                <span className="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
-                  <Lightbulb size={20} />
-                </span>
-                راه‌حل ما
-              </h2>
-              <p className="text-coffee-700 leading-loose">{project.solution}</p>
-            </div>
+            {displayProcess.length > 0 && (
+              <div className="mb-12">
+                <h3 className="text-xl font-bold text-coffee-900 mb-6 flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-lg bg-accent-50 text-accent-600 flex items-center justify-center">
+                    <ListOrdered size={16} />
+                  </span>{" "}
+                  روند اجرای پروژه
+                </h3>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  {displayProcess.map((step, index) => (
+                    <div
+                      key={index}
+                      className="bg-coffee-50 rounded-xl p-5 border border-coffee-100"
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className="w-7 h-7 rounded-full bg-brand-600 text-white text-xs font-bold flex items-center justify-center">
+                          {step.step}
+                        </span>
+                        <span className="font-bold text-coffee-900 text-sm">
+                          {step.title}
+                        </span>
+                      </div>
+                      <p className="text-xs text-coffee-600 leading-relaxed">
+                        {step.desc}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
-            {/* خدمات انجام‌شده */}
-            <div className="bg-coffee-50 rounded-xl2 p-6 border border-coffee-100">
-              <h3 className="font-bold text-coffee-900 mb-4 flex items-center gap-2">
-                <CheckCircle2 size={18} className="text-accent-500" />
-                خدماتی که ارائه دادیم
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {project.services.map((s) => (
-                  <span key={s} className="px-3 py-1.5 rounded-lg text-sm bg-white text-coffee-700 border border-coffee-200">
-                    {s}
-                  </span>
-                ))}
+            {(displayServices.length > 0 || displayTags.length > 0) && (
+              <div className="bg-coffee-50 rounded-xl2 p-6 border border-coffee-100 mb-10">
+                {displayServices.length > 0 && (
+                  <>
+                    <h3 className="font-bold text-coffee-900 mb-4 flex items-center gap-2">
+                      <CheckCircle2 size={18} className="text-accent-500" />{" "}
+                      خدماتی که ارائه دادیم
+                    </h3>
+                    <div className="flex flex-wrap gap-2 mb-4">
+                      {displayServices.map((s) => (
+                        <span
+                          key={s}
+                          className="px-3 py-1.5 rounded-lg text-sm bg-white text-coffee-700 border border-coffee-200"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </>
+                )}
+                {displayTags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {displayTags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-3 py-1.5 rounded-lg text-xs bg-coffee-100 text-coffee-600"
+                      >
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-              <div className="flex flex-wrap gap-2 mt-3">
-                {project.tags.map((tag) => (
-                  <span key={tag} className="px-3 py-1.5 rounded-lg text-xs bg-coffee-100 text-coffee-600">
-                    #{tag}
-                  </span>
-                ))}
+            )}
+
+            {project.url && (
+              <div className="text-center">
+                <a
+                  href={project.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-brand-600 text-white font-semibold hover:bg-brand-700 transition-colors shadow-soft"
+                >
+                  <ExternalLink size={18} /> مشاهده سایت پروژه
+                </a>
               </div>
-            </div>
+            )}
           </div>
         </Container>
       </section>
 
-      {/* ناوبری قبلی/بعدی */}
       <section className="py-10 bg-coffee-50 border-y border-coffee-100">
         <Container>
           <div className="grid sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
-            {prev ? (
+            {prev && (
               <Link
-                to={`/portfolio/${prev.id}`}
-                className="group bg-white rounded-xl p-5 border border-coffee-100 hover:border-brand-200 hover:bg-brand-50/30 transition-all"
+                to={`/portfolio/${prev.slug}`}
+                className="group bg-white rounded-xl p-5 border border-coffee-100 hover:border-brand-200 transition-all"
               >
                 <span className="flex items-center gap-1 text-xs text-coffee-500 mb-1">
-                  <ArrowRight size={13} />
-                  پروژه قبلی
+                  <ArrowRight size={13} /> پروژه قبلی
                 </span>
-                <span className="font-bold text-sm text-coffee-900 group-hover:text-brand-600 transition-colors">
+                <span className="font-bold text-sm text-coffee-900 group-hover:text-brand-600">
                   {prev.title}
                 </span>
               </Link>
-            ) : <div />}
-            {next ? (
+            )}
+            {next && (
               <Link
-                to={`/portfolio/${next.id}`}
-                className="group bg-white rounded-xl p-5 border border-coffee-100 hover:border-brand-200 hover:bg-brand-50/30 transition-all sm:text-left"
+                to={`/portfolio/${next.slug}`}
+                className="group bg-white rounded-xl p-5 border border-coffee-100 hover:border-brand-200 transition-all sm:text-left"
               >
                 <span className="flex items-center gap-1 text-xs text-coffee-500 mb-1 sm:justify-end">
-                  پروژه بعدی
-                  <ArrowLeft size={13} />
+                  پروژه بعدی <ArrowLeft size={13} />
                 </span>
-                <span className="font-bold text-sm text-coffee-900 group-hover:text-brand-600 transition-colors block">
+                <span className="font-bold text-sm text-coffee-900 group-hover:text-brand-600 block">
                   {next.title}
                 </span>
               </Link>
-            ) : <div />}
+            )}
           </div>
         </Container>
       </section>
 
-      {/* پروژه‌های مرتبط */}
-      {related.length > 0 && (
-        <section className="py-16 bg-white">
-          <Container>
-            <h2 className="text-2xl font-bold text-coffee-900 mb-8 text-center">پروژه‌های مرتبط</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {related.map((rp) => {
-                const rc = portfolioColorMap[rp.color];
-                return (
-                  <Link
-                    key={rp.id}
-                    to={`/portfolio/${rp.id}`}
-                    className="group bg-white rounded-xl2 overflow-hidden border border-coffee-100 shadow-soft hover:shadow-card transition-all"
-                  >
-                    <div className={`relative h-32 bg-gradient-to-br ${rc.grad}`}>
-                      <span className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 ${rc.text}`}>
-                        {rp.categoryLabel}
-                      </span>
-                    </div>
-                    <div className="p-5">
-                      <h3 className="font-bold text-coffee-900 mb-2 text-sm leading-snug group-hover:text-brand-600 transition-colors">
-                        {rp.title}
-                      </h3>
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent-600 bg-accent-50 px-2.5 py-1 rounded-full">
-                        <TrendingUp size={12} />
-                        {rp.result}
-                      </span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          </Container>
-        </section>
-      )}
-
-      {/* CTA */}
       <section className="py-16 bg-coffee-900 relative overflow-hidden">
         <div
           className="absolute inset-0 opacity-5 pointer-events-none"
           style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
-            backgroundSize: '24px 24px',
+            backgroundImage:
+              "radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)",
+            backgroundSize: "24px 24px",
           }}
         />
         <Container className="relative text-center">
@@ -269,11 +300,11 @@ export default function PortfolioDetail() {
             پروژه‌ای مشابه در ذهن داری؟
           </h2>
           <p className="text-coffee-200 mb-6 max-w-lg mx-auto">
-            بیا درباره ایده‌ات صحبت کنیم. یک مشاوره رایگان بگیر و مسیر پروژه‌ات را با هم بچینیم.
+            بیا درباره ایده‌ات صحبت کنیم. یک مشاوره رایگان بگیر و مسیر پروژه‌ات
+            را با هم بچینیم.
           </p>
           <Button to="/contact" variant="primary" size="lg">
-            مشاوره رایگان
-            <ArrowLeft size={18} />
+            مشاوره رایگان <ArrowLeft size={18} />
           </Button>
         </Container>
       </section>

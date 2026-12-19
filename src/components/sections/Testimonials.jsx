@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Star, Quote } from 'lucide-react';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Autoplay, Pagination, Navigation } from 'swiper/modules';
@@ -6,7 +7,7 @@ import 'swiper/css/pagination';
 import 'swiper/css/navigation';
 import Container from '../ui/Container';
 import SectionTitle from '../ui/SectionTitle';
-import { testimonials } from '../../data/testimonials';
+import { testimonials as initialTestimonials } from '../../data/testimonials';
 
 const avatarColors = {
   brand: 'bg-brand-100 text-brand-700',
@@ -15,6 +16,13 @@ const avatarColors = {
 };
 
 export default function Testimonials() {
+  const [testimonials, setTestimonials] = useState([]);
+
+  useEffect(() => {
+    // داده‌ها از یک فایل ثابت می‌آیند، اما برای اطمینان از آرایه بودن چک می‌کنیم
+    setTestimonials(Array.isArray(initialTestimonials) ? initialTestimonials : []);
+  }, []);
+
   return (
     <section className="py-16 md:py-24 bg-white overflow-hidden">
       <Container>
@@ -47,7 +55,7 @@ export default function Testimonials() {
                   {t.text}
                 </p>
                 <div className="flex items-center gap-3 pt-4 border-t border-coffee-200/60 mt-auto">
-                  <div className={`w-10 h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center font-bold shrink-0 ${avatarColors[t.color]}`}>
+                  <div className={`w-10 h-10 md:w-11 md:h-11 rounded-full flex items-center justify-center font-bold shrink-0 ${avatarColors[t.color] || avatarColors.brand}`}>
                     {t.initial}
                   </div>
                   <div className="flex-1 min-w-0">

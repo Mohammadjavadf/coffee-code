@@ -2,6 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==========================================
+   تنظیمات پایه و فونت
+========================================== */
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+  }
+  body {
+    background-color: #FAF8F5; /* Coffee 50 */
+    color: #1C1917; /* Coffee 900 */
+    font-family: 'Vazirmatn', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    direction: rtl;
+    text-align: right;
+  }
+  ::selection {
+    background-color: #2563EB; /* Brand 600 */
+    color: white;
+  }
+  
+  /* اسکرول‌بار سفارشی */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #F5F0E8;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #D4C0A0;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #B89B6E;
+  }
+}
+
+/* ==========================================
+   کامپوننت‌های عمومی Tailwind
+========================================== */
 @layer components {
   .container-custom {
     @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
@@ -60,7 +101,7 @@
            focus-visible:ring-coffee-400;
   }
 
-  /* دکمه شبح (برای Navbar) */
+  /* دکمه شبح */
   .btn-ghost {
     @apply btn bg-transparent text-coffee-700
            hover:bg-coffee-100 hover:text-coffee-900
@@ -86,7 +127,172 @@
   .section-subtitle {
     @apply text-base md:text-lg text-coffee-600 max-w-2xl;
   }
-  .swiper-pagination-bullet-active {
-  background-color: #2563EB !important;
 }
+
+
+/* =========================================================
+   ویرایشگر مقاله و نمایش محتوای وبلاگ
+   ========================================================= */
+
+.custom-editor {
+  position: relative;
+  isolation: isolate;
+}
+
+/*
+ * نوار ابزار هنگام اسکرول در بالای محدوده صفحه می‌ماند.
+ * ارتفاع هدر پنل را می‌توان با --admin-header-height تنظیم کرد.
+ */
+.editor-toolbar {
+  position: sticky;
+  top: var(--admin-header-height, 0px);
+  z-index: 100;
+  background: #f9fafb;
+}
+
+/* سطح تایپ */
+.editor-content {
+  direction: rtl !important;
+  text-align: right !important;
+  font-family: 'Vazirmatn', sans-serif !important;
+  line-height: 1.8 !important;
+  font-size: 16px;
+  color: #3f3f46 !important;
+  min-height: 700px;
+  overflow-wrap: anywhere;
+}
+
+.editor-content:focus {
+  outline: none !important;
+}
+
+/* اندازه‌های پیش‌فرض تیترها؛ اندازه انتخاب‌شده روی span داخلی اعمال می‌شود. */
+.editor-content h1,
+.blog-article h1 {
+  font-size: 2rem;
+  font-weight: 800;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  color: #1c1917;
+  line-height: 1.4;
+}
+
+.editor-content h2,
+.blog-article h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  color: #1c1917;
+  line-height: 1.4;
+}
+
+.editor-content h3,
+.blog-article h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 1.2em;
+  margin-bottom: 0.4em;
+  color: #1c1917;
+  line-height: 1.4;
+}
+
+.editor-content h4,
+.blog-article h4 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 1em;
+  margin-bottom: 0.3em;
+  color: #1c1917;
+  line-height: 1.4;
+}
+
+/* اندازه فونت پاراگراف از mark داخلی TipTap پیروی می‌کند. */
+.editor-content p,
+.blog-article p {
+  margin-bottom: 1em;
+  line-height: 1.8;
+}
+
+.editor-content ul,
+.blog-article ul {
+  list-style-type: disc;
+  padding-right: 1.5em;
+  margin-bottom: 1em;
+}
+
+.editor-content ol,
+.blog-article ol {
+  list-style-type: decimal;
+  padding-right: 1.5em;
+  margin-bottom: 1em;
+}
+
+.editor-content a,
+.blog-article a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.editor-content img,
+.blog-article img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.editor-content img {
+  cursor: pointer;
+}
+
+.editor-content img.ProseMirror-selectednode {
+  outline: 3px solid #93c5fd;
+  outline-offset: 3px;
+}
+
+.editor-content blockquote,
+.blog-article blockquote {
+  border-right: 4px solid #e5e7eb;
+  padding: 1em;
+  padding-right: 1em;
+  margin: 1em 0;
+  color: #4b5563;
+  font-style: italic;
+  background: #f9fafb;
+  border-radius: 8px;
+}
+
+.editor-content hr,
+.blog-article hr {
+  border: 0;
+  border-top: 2px solid #e5e7eb;
+  margin: 2em 0;
+}
+
+.image-settings-panel {
+  max-width: calc(100% - 2rem);
+}
+
+.swiper-pagination-bullet {
+  background: #d4c0a0 !important;
+  opacity: 1 !important;
+  width: 8px;
+  height: 8px;
+}
+
+.swiper-pagination-bullet-active {
+  background: #2563eb !important;
+  width: 24px !important;
+  border-radius: 4px !important;
+}
+
+@media (max-width: 640px) {
+  .editor-toolbar {
+    gap: 0.25rem;
+  }
+
+  .editor-content {
+    padding: 1rem !important;
+    min-height: 500px;
+  }
 }

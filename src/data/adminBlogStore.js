@@ -1,62 +1,112 @@
-import { blogPosts } from './blogData';
 
-const STORAGE_KEY = 'coffeecode_blog_posts';
+const API_URL = '/api';
 
-// دریافت مقالات
-export const getBlogPosts = () => {
+async function requestJson(url, options = {}) {
+  const response = await fetch(url, options);
+  const text = await response.text();
+
+  let result;
+
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      // اگر دیتا آرایه بود و حداقل یک مقاله داشت، آن را برگردان
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
-    }
-    // اگر خالی بود یا خطا داشت، دیتای اولیه را بارگذاری کن
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(blogPosts));
-    return blogPosts;
+    result = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error('پاسخ سرور معتبر نیست.');
+  }
+
+  if (!response.ok || result.success === false) {
+    throw new Error(result.error || 'درخواست به سرور ناموفق بود.');
+  }
+
+  return result;
+}
+
+export const getBlogPosts = async () => {
+  try {
+    const response = await fetch(`${API_URL}/get_posts.php`);
+    const text = await response.text();
+
+    if (!text) return [];
+
+    const data = JSON.parse(text);
+    return Array.isArray(data) ? data : [];
   } catch (error) {
-    console.error("Error loading posts:", error);
-    return blogPosts;
+    console.error('Error fetching posts:', error);
+    return [];
   }
 };
 
-// ذخیره مقالات
-export const saveBlogPosts = (posts) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
-};
-
-// ایجاد مقاله جدید
-export const createBlogPost = (post) => {
-  const posts = getBlogPosts();
-  const newPost = {
-    ...post,
-    id: Date.now().toString(),
-    slug: post.title.trim().replace(/\s+/g, '-').toLowerCase(),
-    date: new Date().toLocaleDateString('fa-IR'),
-    // ایجاد محتوای اولیه تا در صورت باز شدن صفحه، خالی نباشد
-    content: [{ type: 'p', text: post.excerpt }],
-    tags: ['مقاله جدید'],
-  };
-  posts.unshift(newPost);
-  saveBlogPosts(posts);
-  return newPost;
-};
-
-// ویرایش مقاله
-export const updateBlogPost = (slug, updatedData) => {
-  const posts = getBlogPosts();
-  const index = posts.findIndex(p => p.slug === slug);
-  if (index !== -1) {
-    posts[index] = { ...posts[index], ...updatedData };
-    saveBlogPosts(posts);
+export const createBlogPost = async (post) => {
+  try {
+    return await requestJson(`${API_URL}/save_post.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(post),
+    });
+  } catch (error) {
+    return { success: false, error: error.message };
   }
 };
 
-// حذف مقاله
-export const deleteBlogPost = (slug) => {
-  const posts = getBlogPosts();
-  const filtered = posts.filter(p => p.slug !== slug);
-  saveBlogPosts(filtered);
+export const updateBlogPost = async (slug, data) => {
+  try {
+    return await requestJson(`${API_URL}/update_post.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ oldSlug: slug, ...data }),
+    });
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
+export const deleteBlogPost = async (slug) => {
+  try {
+    return await requestJson(`${API_URL}/delete_post.php`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ slug }),
+    });
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+};
+
+// دریافت پیش‌نویس ذخیره‌شده در دیتابیس
+export const getAutoSaveDraft = async (userId, contentId = 0) => {
+  return requestJson(`${API_URL}/autosave_post.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'load',
+      userId,
+      contentId,
+    }),
+  });
+};
+
+// ذخیره پیش‌نویس در دیتابیس
+export const saveAutoSaveDraft = async (userId, contentId = 0, payload) => {
+  return requestJson(`${API_URL}/autosave_post.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'save',
+      userId,
+      contentId,
+      payload,
+    }),
+  });
+};
+
+// حذف پیش‌نویس پس از ذخیره دستی موفق
+export const deleteAutoSaveDraft = async (userId, contentId = 0) => {
+  return requestJson(`${API_URL}/autosave_post.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'delete',
+      userId,
+      contentId,
+    }),
+  });
 };

@@ -1,16 +1,27 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
-import { Menu, X, Phone, ChevronDown, Wrench } from 'lucide-react';
+import { 
+  Menu, X, Phone, ChevronDown, Wrench,
+  Code2, Braces, Key, FileDigit, Search, AlignRight, Hash, Link as LinkIcon, FileText, Type
+} from 'lucide-react';
 import Logo from '../ui/Logo';
 import Button from '../ui/Button';
 import { navLinks } from '../../data/navigation';
-import { toolsCategories } from '../../data/toolsData';
+import { getTools } from '../../data/adminToolsStore';
+
+// نقشه تبدیل نام رشته‌ای آیکون به کامپوننت
+const iconMap = {
+  Code2, Braces, Key, FileDigit, Search, AlignRight, Hash, Link: LinkIcon, FileText, Type
+};
 
 export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [toolsOpen, setToolsOpen] = useState(false); // برای منوی موبایل
+  const [toolsOpen, setToolsOpen] = useState(false);
   const location = useLocation();
+
+  // خواندن ابزارها از localStorage
+  const toolsCategories = getTools();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -32,6 +43,18 @@ export default function Navbar() {
     return () => { document.body.style.overflow = ''; };
   }, [isOpen]);
 
+  // تابع کمکی برای رندر آیکون دسته‌بندی
+  const renderCategoryIcon = (iconName, size = 18, className = "") => {
+    const IconComponent = iconMap[iconName] || Wrench;
+    return <IconComponent size={size} className={className} />;
+  };
+
+  // تابع کمکی برای رندر آیکون ابزار
+  const renderToolIcon = (iconName, size = 16, className = "") => {
+    const IconComponent = iconMap[iconName] || Wrench;
+    return <IconComponent size={size} className={className} />;
+  };
+
   return (
     <header
       className={`fixed top-0 right-0 left-0 z-50 transition-all duration-300 ${
@@ -46,7 +69,6 @@ export default function Navbar() {
         {/* منوی دسکتاپ */}
         <ul className="hidden lg:flex items-center gap-0.5">
           {navLinks.map((link) => {
-            // اگر لینک ابزارها بود، منوی کشویی نمایش داده شود
             if (link.path === '/tools') {
               return (
                 <li key={link.path} className="group relative">
@@ -62,7 +84,7 @@ export default function Navbar() {
                       {toolsCategories.map((cat) => (
                         <div key={cat.id}>
                           <h4 className="font-bold text-coffee-900 mb-4 flex items-center gap-2 border-b border-coffee-100 pb-2">
-                            <cat.icon size={18} className="text-brand-600" />
+                            {renderCategoryIcon(cat.icon, 18, "text-brand-600")}
                             {cat.title}
                           </h4>
                           <ul className="space-y-2">
@@ -72,7 +94,6 @@ export default function Navbar() {
                                   to={`/tools/${cat.id}/${tool.id}`}
                                   className="flex items-start gap-2 p-2 rounded-lg hover:bg-coffee-50 transition-colors"
                                 >
-                                  <tool.icon size={16} className="text-coffee-400 mt-0.5 shrink-0" />
                                   <div>
                                     <div className="text-sm font-semibold text-coffee-800">{tool.title}</div>
                                     <div className="text-[11px] text-coffee-500 leading-tight mt-0.5">{tool.desc}</div>
@@ -89,7 +110,6 @@ export default function Navbar() {
               );
             }
             
-            // بقیه لینک‌های عادی
             return (
               <li key={link.path}>
                 <NavLink
@@ -146,12 +166,14 @@ export default function Navbar() {
                     <ChevronDown size={16} className={`transition-transform duration-300 ${toolsOpen ? 'rotate-180' : ''}`} />
                   </button>
                   
-                  {/* زیرمنوی ابزارها در موبایل */}
                   <div className={`overflow-hidden transition-all duration-300 ${toolsOpen ? 'max-h-[800px] opacity-100 mb-2' : 'max-h-0 opacity-0'}`}>
                     <div className="pr-10 pl-4 space-y-4 py-2 border-r-2 border-brand-100 mr-6">
                       {toolsCategories.map(cat => (
                         <div key={cat.id}>
-                          <div className="text-xs font-bold text-coffee-400 mb-2">{cat.title}</div>
+                          <div className="text-xs font-bold text-coffee-400 mb-2 flex items-center gap-1">
+                            {renderCategoryIcon(cat.icon, 14)}
+                            {cat.title}
+                          </div>
                           <ul className="space-y-1">
                             {cat.tools.map(tool => (
                               <li key={tool.id}>
@@ -160,7 +182,7 @@ export default function Navbar() {
                                   onClick={() => setIsOpen(false)}
                                   className="flex items-center gap-2 px-3 py-2 text-sm text-coffee-700 hover:text-brand-600 rounded-lg hover:bg-coffee-50"
                                 >
-                                  <tool.icon size={14} />
+                                  {renderToolIcon(tool.icon, 14)}
                                   {tool.title}
                                 </Link>
                               </li>
