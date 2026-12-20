@@ -357,17 +357,17 @@ const longParagraphs = paragraphs
   }))
   .filter(p => p.wordCount > 250);
 
-  contentChecks.push(
-    makeCheck(
-      "content-paragraph",
-      "پرهیز از پاراگراف‌های بسیار طولانی",
-      longParagraphs.length === 0,
-      5,
-      longParagraphs.length
-       `${longParagraphs.length} پاراگراف بیش از 25۰ کلمه`
-        : "پاراگراف طولانی شناسایی نشد"
-    )
-  );
+contentChecks.push(
+  makeCheck(
+    "content-paragraph",
+    "پرهیز از پاراگراف‌های بسیار طولانی",
+    longParagraphs.length === 0,
+    5,
+    longParagraphs.length > 0
+      ? `${longParagraphs.length} پاراگراف بیش از 250 کلمه`
+      : "پاراگراف طولانی شناسایی نشد"
+  )
+);
 
   const titleLength = String(title || "").trim().length;
 
