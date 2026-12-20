@@ -42,6 +42,21 @@ const getCurrentUser = () => {
     return {};
   }
 };
+function calculateReadTime(html = '') {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+
+  doc.querySelectorAll('script, style').forEach(el => el.remove());
+
+  const text = doc.body.textContent || '';
+
+  const words = text.trim()
+    ? text.trim().split(/\s+/).length
+    : 0;
+
+  const minutes = Math.max(1, Math.ceil(words / 200));
+
+  return `${minutes.toLocaleString('fa-IR')} دقیقه`;
+}
 
 // تبدیل زمان ذخیره به timestamp
 const getTimestamp = (value) => {
@@ -95,7 +110,7 @@ export default function AdminBlogForm() {
 
     return null;
   });
-
+const autoReadTime = calculateReadTime(formData.contentHtml);
   const [formData, setFormData] = useState({
     title: '',
     slug: '',
@@ -131,19 +146,37 @@ export default function AdminBlogForm() {
     },
     [userId, postId]
   );
+const calculatedReadingTime = (() => {
+  const parser = new DOMParser();
 
+  const doc = parser.parseFromString(
+    formData.content || "",
+    "text/html"
+  );
+
+  const text = doc.body.textContent || "";
+
+  const words = text.trim()
+    ? text.trim().split(/\s+/).length
+    : 0;
+
+  return Math.max(1, Math.ceil(words / 200));
+})();
   const {
     lastSaved,
     status: autoSaveStatus,
     error: autoSaveError,
     clearDraft,
-  } = useAutoSave(
-    formData,
-    {
-      storageKey: draftKey,
-      delay: 3000,
-      enabled: !loading && userId > 0,
-      saveToServer,
+} = useAutoSave(
+  {
+    ...formData,
+    readingTime: calculatedReadingTime,
+  },
+  {
+    storageKey: draftKey,
+    delay: 3000,
+    enabled: !loading && userId > 0,
+    saveToServer,
     }
   );
 
@@ -516,6 +549,7 @@ export default function AdminBlogForm() {
 
     const dataToSave = {
       ...formData,
+      readTime: autoReadTime,
       id: postId || undefined,
       content: [
         {
@@ -1199,22 +1233,23 @@ export default function AdminBlogForm() {
 
             {/* زمان مطالعه */}
 
-            <div>
+<div>
+  <label className="block text-xs font-semibold text-gray-600 mb-1.5">
+    زمان مطالعه خودکار
+  </label>
 
-              <label className="block text-xs font-semibold text-gray-600 mb-1.5">
-                زمان مطالعه
-              </label>
+  <input
+    type="text"
+    name="readTime"
+    value={autoReadTime}
+    readOnly
+    className="w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-gray-50 text-sm"
+  />
 
-              <input
-                type="text"
-                name="readTime"
-                value={formData.readTime}
-                onChange={handleChange}
-                className="w-full px-3 py-2.5 rounded-lg border border-gray-200 focus:outline-none focus:ring-2 focus:ring-brand-200 text-sm"
-                placeholder="مثلاً: ۵ دقیقه"
-              />
-
-            </div>
+  <p className="text-xs text-gray-500 mt-2">
+    زمان مطالعه بر اساس میانگین ۲۰۰ کلمه در دقیقه محاسبه می‌شود.
+  </p>
+</div>
 
           </div>
 

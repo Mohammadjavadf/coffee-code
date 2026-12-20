@@ -197,6 +197,38 @@ export default function SeoAnalyzer({ title, slug, excerpt, contentHtml, focusKe
               <ul className="space-y-2">
                 {analysis.checks.content.map(renderCheck)}
               </ul>
+              {analysis.stats.longParagraphs?.length > 0 && (
+  <div className="mt-4 space-y-3">
+    <h4 className="font-bold text-sm text-red-600">
+      پاراگراف‌های طولانی شناسایی‌شده
+    </h4>
+
+    {analysis.stats.longParagraphs.map((p) => (
+      <div
+        key={p.number}
+        className="rounded-lg border border-red-200 bg-red-50 p-3"
+      >
+        <div className="flex flex-wrap justify-between gap-2 mb-2">
+          <span className="font-semibold text-sm text-red-700">
+            پاراگراف {p.number.toLocaleString('fa-IR')}
+          </span>
+
+          <span className="text-xs text-red-600">
+            {p.wordCount.toLocaleString('fa-IR')} کلمه
+          </span>
+        </div>
+
+        <p className="text-xs text-gray-700 leading-6">
+          {p.text}
+        </p>
+
+        <p className="text-xs text-red-600 mt-2">
+          پیشنهاد: این پاراگراف را به چند پاراگراف کوتاه‌تر تقسیم کنید.
+        </p>
+      </div>
+    ))}
+  </div>
+)}
             </div>
 
             {/* لینک‌ها */}

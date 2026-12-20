@@ -17,6 +17,7 @@ import Container from "../components/ui/Container";
 import Button from "../components/ui/Button";
 import SEO from "../components/ui/SEO";
 import { getBlogPosts } from "../data/adminBlogStore";
+import { formatPersianDate } from "../utils/formatPersianDate";
 
 const LinkedinIcon = ({ size = 16, className = "" }) => (
   <svg
@@ -227,7 +228,27 @@ function ShareButton({ title, url }) {
     </div>
   );
 }
+const processArticleLinks = (html) => {
+  if (!html) return "";
 
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(html, "text/html");
+
+  doc.querySelectorAll("a[href]").forEach((link) => {
+    const href = link.getAttribute("href") || "";
+
+    const isExternal =
+      /^https?:\/\//i.test(href) &&
+      new URL(href, window.location.origin).origin !== window.location.origin;
+
+    if (!isExternal) {
+      link.removeAttribute("target");
+      link.removeAttribute("rel");
+    }
+  });
+
+  return doc.body.innerHTML;
+};
 export default function BlogPost() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -361,7 +382,7 @@ export default function BlogPost() {
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Calendar size={16} />
-                  {post.date}
+                  {formatPersianDate(post.date)}
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Clock size={16} />
@@ -374,13 +395,17 @@ export default function BlogPost() {
               <p className="text-lg text-coffee-800 leading-relaxed font-medium mb-8 pb-8 border-b border-coffee-100">
                 {post.excerpt}
               </p>
-              <article className="blog-article max-w-none">
-                {post.content && Array.isArray(post.content) ? (
-                  post.content.map((block, i) => renderBlock(block, i))
-                ) : post.contentHtml ? (
-                  <div dangerouslySetInnerHTML={{ __html: post.contentHtml }} />
-                ) : null}
-              </article>
+<article className="blog-article max-w-none">
+  {post.content && Array.isArray(post.content) ? (
+    post.content.map((block, i) => renderBlock(block, i))
+  ) : post.contentHtml ? (
+    <div
+      dangerouslySetInnerHTML={{
+        __html: processArticleLinks(post.contentHtml),
+      }}
+    />
+  ) : null}
+</article>
 
               <ArticleRating slug={post.slug} />
 

@@ -8,13 +8,22 @@ import 'swiper/css';
 import 'swiper/css/pagination';
 import 'swiper/css/navigation';
 import 'swiper/css/effect-fade';
-
+import { formatPersianDate } from "../utils/formatPersianDate";
 import Container from '../components/ui/Container';
 import Button from '../components/ui/Button';
 import SEO from '../components/ui/SEO';
 import { getCategories } from '../data/adminCategoryStore';
 import { getBlogPosts } from '../data/adminBlogStore';
-
+function normalizePersianText(value) {
+  return String(value ?? "")
+    .toLowerCase()
+    .replace(/ي|ى/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[\u064B-\u065F]/g, "")
+    .replace(/[\u200c\u200d]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 export default function Blog() {
   const [allPosts, setAllPosts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -41,15 +50,31 @@ export default function Blog() {
   // فیلتر کردن مقالات منتشر شده
   const publishedPosts = allPosts.filter(post => post.isPublished !== false);
 
-  // فیلتر بر اساس دسته‌بندی و جستجو
-  const filtered = publishedPosts.filter((post) => {
-    const matchCategory = activeCategory === 'all' || post.category === activeCategory;
-    const matchSearch = 
-      post.title?.includes(searchQuery) || 
-      post.excerpt?.includes(searchQuery) ||
-      post.tags?.some(tag => tag.includes(searchQuery));
-    return matchCategory && matchSearch;
-  });
+// جست‌وجوی پیشرفته مقالات
+const filtered = publishedPosts.filter((post) => {
+  const matchCategory =
+    activeCategory === "all" ||
+    post.category === activeCategory;
+
+  const query = normalizePersianText(searchQuery);
+
+  if (!query) return matchCategory;
+
+const searchableText = normalizePersianText([
+  post.title,
+  post.excerpt,
+  post.category,
+  post.categoryLabel,
+].filter(Boolean).join(" "));
+
+  const searchWords = query.split(" ");
+
+  const matchSearch = searchWords.every(
+    word => searchableText.includes(word)
+  );
+
+  return matchCategory && matchSearch;
+});
 
   // ۳ مقاله اول برای اسلایدر ویژه
 const featuredPosts = publishedPosts.filter(post => post.isFeatured);
@@ -141,7 +166,7 @@ const featuredPosts = publishedPosts.filter(post => post.isFeatured);
                           <span className="px-3 py-1 rounded-full bg-accent-50 text-accent-600 font-semibold">
                             {post.categoryLabel}
                           </span>
-                          <span className="flex items-center gap-1"><Calendar size={14} />{post.date}</span>
+                          <span className="flex items-center gap-1"><Calendar size={14} />{formatPersianDate(post.date)}</span>
                           <span className="flex items-center gap-1"><Clock size={14} />{post.readTime}</span>
                         </div>
                         <h2 className="text-2xl md:text-3xl font-bold text-coffee-900 mb-4 group-hover:text-brand-600 transition-colors leading-tight">
@@ -240,7 +265,7 @@ const featuredPosts = publishedPosts.filter(post => post.isFeatured);
                       {post.excerpt}
                     </p>
                     <div className="flex items-center justify-between text-xs text-coffee-500 pt-4 border-t border-coffee-100">
-                      <span className="flex items-center gap-1"><Calendar size={13} />{post.date}</span>
+                      <span className="flex items-center gap-1"><Calendar size={13} />{formatPersianDate(post.date)}</span>
                       <span className="flex items-center gap-1"><Clock size={13} />{post.readTime}</span>
                     </div>
                   </div>

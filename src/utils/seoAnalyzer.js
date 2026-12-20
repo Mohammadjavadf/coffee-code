@@ -348,9 +348,14 @@ export function analyzeSeo({
     )
   );
 
-  const longParagraphs = paragraphs.filter(
-    p => countWords(p.textContent) > 120
-  );
+
+const longParagraphs = paragraphs
+  .map((p, index) => ({
+    number: index + 1,
+    text: p.textContent.trim(),
+    wordCount: countWords(p.textContent),
+  }))
+  .filter(p => p.wordCount > 250);
 
   contentChecks.push(
     makeCheck(
@@ -359,7 +364,7 @@ export function analyzeSeo({
       longParagraphs.length === 0,
       5,
       longParagraphs.length
-        ? `${longParagraphs.length} پاراگراف بیش از ۱۲۰ کلمه`
+       `${longParagraphs.length} پاراگراف بیش از 25۰ کلمه`
         : "پاراگراف طولانی شناسایی نشد"
     )
   );
@@ -516,6 +521,7 @@ export function analyzeSeo({
 
     stats: {
       wordCount,
+      longParagraphs,
       keywordDensity: density,
       keywordOccurrences: occurrences,
 
