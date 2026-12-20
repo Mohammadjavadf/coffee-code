@@ -110,7 +110,7 @@ export default function AdminBlogForm() {
 
     return null;
   });
-const autoReadTime = calculateReadTime(formData.contentHtml);
+
   const [formData, setFormData] = useState({
     title: '',
     slug: '',
@@ -127,7 +127,7 @@ const autoReadTime = calculateReadTime(formData.contentHtml);
     isPublished: true,
     isFeatured: false,
   });
-
+const autoReadTime = calculateReadTime(formData.contentHtml);
   // ==========================================
   // ذخیره خودکار در سرور
   // ==========================================
@@ -146,32 +146,17 @@ const autoReadTime = calculateReadTime(formData.contentHtml);
     },
     [userId, postId]
   );
-const calculatedReadingTime = (() => {
-  const parser = new DOMParser();
 
-  const doc = parser.parseFromString(
-    formData.content || "",
-    "text/html"
-  );
-
-  const text = doc.body.textContent || "";
-
-  const words = text.trim()
-    ? text.trim().split(/\s+/).length
-    : 0;
-
-  return Math.max(1, Math.ceil(words / 200));
-})();
   const {
     lastSaved,
     status: autoSaveStatus,
     error: autoSaveError,
     clearDraft,
 } = useAutoSave(
-  {
-    ...formData,
-    readingTime: calculatedReadingTime,
-  },
+{
+  ...formData,
+  readTime: autoReadTime,
+},
   {
     storageKey: draftKey,
     delay: 3000,
