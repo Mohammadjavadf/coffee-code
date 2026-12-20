@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+
 import {
   FileText,
   Briefcase,
@@ -13,415 +14,569 @@ import {
   PieChart,
   Globe,
 } from "lucide-react";
+
 import { getBlogPosts } from "../../data/adminBlogStore";
 import { getPortfolioItems } from "../../data/adminPortfolioStore";
 import { getMessages } from "../../data/adminMessageStore";
-import { getStats, getPageVisits } from "../../data/adminStatsStore";
+import {
+  getStats,
+  getPageVisits,
+} from "../../data/adminStatsStore";
+
+const formatNumber = (value) =>
+  Number(value || 0).toLocaleString("fa-IR");
+
+const dateKey = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}/${month}/${day}`;
+};
+
+const getLast7Days = () => {
+  const days = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() - i);
+
+    days.push({
+      key: dateKey(date),
+      label: date.toLocaleDateString("fa-IR", {
+        weekday: "short",
+      }),
+    });
+  }
+
+  return days;
+};
 
 export default function AdminOverview() {
   const [posts, setPosts] = useState([]);
   const [portfolio, setPortfolio] = useState([]);
   const [messages, setMessages] = useState([]);
+  const [pageVisits, setPageVisits] = useState([]);
+
   const [stats, setStats] = useState({
     totalVisits: 0,
     visitsToday: 0,
     dailyVisits: {},
   });
-  const [pageVisits, setPageVisits] = useState([]);
+
   const [loading, setLoading] = useState(true);
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const today = new Date();
-    return `${today.getFullYear()}/${String(today.getMonth() + 1).padStart(2, "0")}/${String(today.getDate()).padStart(2, "0")}`;
-  });
+  const [error, setError] = useState("");
+
+  const [selectedDate, setSelectedDate] = useState(
+    dateKey(new Date())
+  );
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [
-          postsData,
-          portfolioData,
-          messagesData,
-          statsData,
-          pageVisitsData,
-        ] = await Promise.all([
-          getBlogPosts(),
-          getPortfolioItems(),
-          getMessages(),
-          getStats(),
-          getPageVisits(),
-        ]);
+    let mounted = true;
 
-        setPosts(Array.isArray(postsData) ? postsData : []);
-        setPortfolio(Array.isArray(portfolioData) ? portfolioData : []);
-        setMessages(Array.isArray(messagesData) ? messagesData : []);
-        setStats(
-          statsData || { totalVisits: 0, visitsToday: 0, dailyVisits: {} },
+    const loadDashboard = async () => {
+      const results = await Promise.allSettled([
+        getBlogPosts(),
+        getPortfolioItems(),
+        getMessages(),
+        getStats(),
+        getPageVisits(),
+      ]);
+
+      if (!mounted) return;
+
+      const getValue = (index, fallback) => {
+        const result = results[index];
+
+        if (result.status === "fulfilled") {
+          return result.value ?? fallback;
+        }
+
+        console.error(
+          "Dashboard request failed:",
+          index,
+          result.reason
         );
-        setPageVisits(Array.isArray(pageVisitsData) ? pageVisitsData : []);
-      } catch (error) {
-        console.error("Error loading dashboard data:", error);
-      } finally {
-        setLoading(false);
+
+        return fallback;
+      };
+
+      const postsData = getValue(0, []);
+      const portfolioData = getValue(1, []);
+      const messagesData = getValue(2, []);
+
+      const statsData = getValue(3, {
+        totalVisits: 0,
+        visitsToday: 0,
+        dailyVisits: {},
+      });
+
+      const pagesData = getValue(4, []);
+
+      setPosts(Array.isArray(postsData) ? postsData : []);
+
+      setPortfolio(
+        Array.isArray(portfolioData) ? portfolioData : []
+      );
+
+      setMessages(
+        Array.isArray(messagesData) ? messagesData : []
+      );
+
+      setStats(statsData);
+
+      setPageVisits(
+        Array.isArray(pagesData) ? pagesData : []
+      );
+
+      if (results[3].status === "rejected") {
+        setError("دریافت آمار بازدید با خطا مواجه شد.");
       }
+
+      setLoading(false);
     };
-    fetchData();
+
+    loadDashboard();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const publishedPosts = posts.filter((p) => p.isPublished !== false).length;
-  const draftPosts = posts.filter((p) => p.isPublished === false).length;
-  const unreadMessages = messages.filter((m) => !m.isRead).length;
+  const publishedPosts = posts.filter(
+    (post) => post.isPublished !== false
+  ).length;
 
-  const portfolioCategories = portfolio.reduce((acc, item) => {
-    const cat = item.categoryLabel || "سایر";
-    acc[cat] = (acc[cat] || 0) + 1;
-    return acc;
-  }, {});
-  const totalPortfolio = portfolio.length;
+  const draftPosts = posts.filter(
+    (post) => post.isPublished === false
+  ).length;
 
-  const recentMessages = messages.slice(0, 3);
-  const recentPosts = posts.slice(0, 3);
+  const unreadMessages = messages.filter(
+    (message) => !message.isRead
+  ).length;
 
-  const publishedPercent =
-    posts.length > 0 ? Math.round((publishedPosts / posts.length) * 100) : 0;
-  const draftPercent =
-    posts.length > 0 ? Math.round((draftPosts / posts.length) * 100) : 0;
+  const publishedPercent = posts.length
+    ? Math.round((publishedPosts / posts.length) * 100)
+    : 0;
 
-  // محاسبه نمودار بازدید برای تاریخ انتخاب‌شده
+  const draftPercent = posts.length
+    ? Math.round((draftPosts / posts.length) * 100)
+    : 0;
+
   const dailyVisits =
-    stats.dailyVisits && typeof stats.dailyVisits === "object"
+    stats.dailyVisits &&
+    typeof stats.dailyVisits === "object"
       ? stats.dailyVisits
       : {};
 
-  // ساخت آرایه ۷ روز اخیر (برای نمودار هفتگی)
-  const last7Days = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    last7Days.push(d.toLocaleDateString("fa-IR"));
-  }
-  const visitCounts = last7Days.map((date) => dailyVisits[date] || 0);
+  const last7Days = getLast7Days();
+
+  const visitCounts = last7Days.map(
+    (day) => Number(dailyVisits[day.key]) || 0
+  );
+
   const maxVisits = Math.max(...visitCounts, 1);
 
-  // داده‌های نمودار بازدید تاریخ انتخاب‌شده
-  const selectedDateVisits = dailyVisits[selectedDate] || 0;
+  const allDates = [
+    ...new Set([
+      dateKey(new Date()),
+      ...Object.keys(dailyVisits),
+    ]),
+  ].sort().reverse();
 
-  // تمام تاریخ‌های موجود (برای انتخاب)
-  const allDates = Object.keys(dailyVisits).sort();
+  const selectedDateVisits =
+    Number(dailyVisits[selectedDate]) || 0;
+
+  const portfolioCategories = portfolio.reduce(
+    (acc, item) => {
+      const category = item.categoryLabel || "سایر";
+
+      acc[category] = (acc[category] || 0) + 1;
+
+      return acc;
+    },
+    {}
+  );
 
   if (loading) {
     return (
-      <div className="p-10 text-center text-gray-500">
-        در حال بارگذاری آمار...
+      <div className="p-8 text-center text-gray-500">
+        در حال بارگذاری آمار داشبورد...
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      {/* هدر */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-4 sm:space-y-6 min-w-0">
+
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-1">نمای کلی</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-900">
+            نمای کلی
+          </h1>
+
+          <p className="text-sm text-gray-500 mt-1">
             خلاصه‌ای از وضعیت سایت Coffee Code
           </p>
         </div>
+
         <Link
           to="/"
           target="_blank"
-          className="text-sm font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1 bg-brand-50 px-3 py-1.5 rounded-lg transition-colors"
+          rel="noopener noreferrer"
+          className="self-start flex items-center gap-2 text-sm text-brand-600 bg-brand-50 px-3 py-2 rounded-lg"
         >
-          مشاهده سایت <ArrowLeft size={14} />
+          مشاهده سایت
+          <ArrowLeft size={15} />
         </Link>
       </div>
 
-      {/* کارت‌های آمار */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      {error && (
+        <div className="rounded-xl bg-red-50 text-red-700 p-3 text-sm">
+          {error}
+        </div>
+      )}
+
+      {/* Statistics cards */}
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 2xl:grid-cols-4 gap-3 sm:gap-4">
+
         <Link
           to="/admin/blog"
-          className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm hover:shadow-card hover:-translate-y-1 transition-all group"
+          className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200 shadow-sm hover:shadow-md transition"
         >
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-blue-50 text-blue-600 group-hover:scale-110 transition-transform">
-              <FileText size={24} />
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <FileText size={23} />
             </div>
-            <span className="flex items-center gap-1 text-xs font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full">
-              <TrendingUp size={12} /> {publishedPosts} منتشر شده
+
+            <span className="text-xs text-green-700 bg-green-50 px-2 py-1 rounded-full">
+              {formatNumber(publishedPosts)} منتشر شده
             </span>
           </div>
-          <div className="text-3xl font-bold text-gray-900 mb-1">
-            {posts.length}
+
+          <div className="text-3xl font-bold text-gray-900">
+            {formatNumber(posts.length)}
           </div>
-          <div className="text-sm text-gray-500">کل مقالات</div>
+
+          <div className="text-sm text-gray-500 mt-1">
+            کل مقالات
+          </div>
         </Link>
 
         <Link
           to="/admin/portfolio"
-          className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm hover:shadow-card hover:-translate-y-1 transition-all group"
+          className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200 shadow-sm hover:shadow-md transition"
         >
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-accent-50 text-accent-600 group-hover:scale-110 transition-transform">
-              <Briefcase size={24} />
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="w-11 h-11 rounded-xl bg-green-50 text-green-600 flex items-center justify-center">
+              <Briefcase size={23} />
             </div>
-            <span className="flex items-center gap-1 text-xs font-semibold text-accent-600 bg-accent-50 px-2 py-1 rounded-full">
-              {totalPortfolio} پروژه
+
+            <span className="text-xs text-green-700 bg-green-50 px-2 py-1 rounded-full">
+              {formatNumber(portfolio.length)} پروژه
             </span>
           </div>
-          <div className="text-3xl font-bold text-gray-900 mb-1">
-            {portfolio.length}
+
+          <div className="text-3xl font-bold text-gray-900">
+            {formatNumber(portfolio.length)}
           </div>
-          <div className="text-sm text-gray-500">کل نمونه‌کارها</div>
+
+          <div className="text-sm text-gray-500 mt-1">
+            کل نمونه‌کارها
+          </div>
         </Link>
 
         <Link
           to="/admin/messages"
-          className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm hover:shadow-card hover:-translate-y-1 transition-all group"
+          className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200 shadow-sm hover:shadow-md transition"
         >
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-red-50 text-red-600 group-hover:scale-110 transition-transform">
-              <MessageSquare size={24} />
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+              <MessageSquare size={23} />
             </div>
+
             {unreadMessages > 0 && (
-              <span className="flex items-center gap-1 text-xs font-semibold text-red-600 bg-red-50 px-2 py-1 rounded-full animate-pulse">
-                {unreadMessages} خوانده‌نشده
+              <span className="text-xs text-red-700 bg-red-50 px-2 py-1 rounded-full">
+                {formatNumber(unreadMessages)} خوانده‌نشده
               </span>
             )}
           </div>
-          <div className="text-3xl font-bold text-gray-900 mb-1">
-            {messages.length}
+
+          <div className="text-3xl font-bold text-gray-900">
+            {formatNumber(messages.length)}
           </div>
-          <div className="text-sm text-gray-500">کل پیام‌ها</div>
+
+          <div className="text-sm text-gray-500 mt-1">
+            کل پیام‌ها
+          </div>
         </Link>
 
-        <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-coffee-100 text-coffee-600">
-              <Eye size={24} />
+        <div className="bg-white rounded-2xl p-4 sm:p-6 border border-gray-200 shadow-sm">
+          <div className="flex items-center justify-between gap-2 mb-4">
+            <div className="w-11 h-11 rounded-xl bg-coffee-100 text-coffee-600 flex items-center justify-center">
+              <Eye size={23} />
             </div>
-            <span className="flex items-center gap-1 text-xs font-semibold text-green-600 bg-green-50 px-2 py-1 rounded-full">
-              <TrendingUp size={12} /> امروز: {stats.visitsToday || 0}
+
+            <span className="text-xs text-green-700 bg-green-50 px-2 py-1 rounded-full flex items-center gap-1">
+              <TrendingUp size={13} />
+              امروز: {formatNumber(stats.visitsToday)}
             </span>
           </div>
-          <div className="text-3xl font-bold text-gray-900 mb-1">
-            {(stats.totalVisits || 0).toLocaleString("fa-IR")}
+
+          <div className="text-3xl font-bold text-gray-900">
+            {formatNumber(stats.totalVisits)}
           </div>
-          <div className="text-sm text-gray-500">بازدید کل</div>
+
+          <div className="text-sm text-gray-500 mt-1">
+            بازدید کل
+          </div>
         </div>
+
       </div>
 
-      {/* نمودارها */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* نمودار بازدید هفتگی */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-          <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <BarChart3 size={18} className="text-coffee-600" />
+      {/* Weekly visits chart */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
+
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6 min-w-0">
+
+          <h2 className="font-bold text-gray-900 mb-5 flex items-center gap-2">
+            <BarChart3 size={20} className="text-coffee-600" />
             بازدیدهای هفته اخیر
-          </h3>
-          <div className="flex items-end justify-between gap-2 h-48">
-            {last7Days.map((date, i) => {
-              const count = visitCounts[i];
-              const heightPercent =
-                maxVisits > 0 ? (count / maxVisits) * 100 : 0;
-              const dayName = new Date(
-                new Date().setDate(new Date().getDate() - (6 - i)),
-              ).toLocaleDateString("fa-IR", { weekday: "short" });
+          </h2>
+
+          <div
+            className="flex items-end justify-between gap-1 sm:gap-3"
+            style={{ height: 220 }}
+            dir="ltr"
+          >
+            {last7Days.map((day, index) => {
+              const count = visitCounts[index];
+
+              const height = count
+                ? Math.max((count / maxVisits) * 100, 4)
+                : 2;
+
               return (
                 <div
-                  key={i}
-                  className="flex flex-col items-center gap-2 flex-1 group"
+                  key={day.key}
+                  className="flex flex-col items-center flex-1 min-w-0 h-full gap-2"
                 >
-                  <div className="relative w-full h-full flex items-end justify-center">
+                  <div className="relative flex-1 w-full flex items-end justify-center">
                     <div
-                      className={`w-full max-w-[30px] rounded-t-md transition-all duration-500 ${count > 0 ? "bg-coffee-400 group-hover:bg-coffee-600" : "bg-gray-200"}`}
-                      style={{ height: `${Math.max(heightPercent, 5)}%` }}
-                    >
-                      <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-[10px] py-1 px-2 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-20">
-                        {count} بازدید
-                      </div>
-                    </div>
+                      className={`
+                        w-full max-w-[38px] rounded-t-lg
+                        transition-all duration-300
+                        ${
+                          count > 0
+                            ? "bg-coffee-500"
+                            : "bg-gray-200"
+                        }
+                      `}
+                      style={{ height: `${height}%` }}
+                      title={`${day.key}: ${count}`}
+                    />
                   </div>
-                  <span className="text-[10px] text-gray-500 font-medium">
-                    {dayName}
+
+                  <span className="text-xs font-semibold text-gray-700">
+                    {formatNumber(count)}
+                  </span>
+
+                  <span className="text-[10px] sm:text-xs text-gray-500 whitespace-nowrap">
+                    {day.label}
                   </span>
                 </div>
               );
             })}
           </div>
-          <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-            <span>
-              مجموع ۷ روز:{" "}
-              <strong className="text-gray-800">
-                {visitCounts.reduce((a, b) => a + b, 0)}
-              </strong>
-            </span>
-            <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-coffee-400"></span>{" "}
-              بازدید
-            </span>
+
+          <div className="mt-4 text-xs text-gray-500 text-center">
+            تعداد بازدید در ۷ روز اخیر
           </div>
         </div>
 
-        {/* نمودار بازدید بر اساس تاریخ (قابل انتخاب) */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-          <h3 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <BarChart3 size={18} className="text-brand-600" />
-            بازدید در تاریخ خاص
-          </h3>
-          <div className="mb-4">
-            <label className="block text-xs font-semibold text-gray-600 mb-1">
-              تاریخ را انتخاب کنید
-            </label>
-            <select
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-200"
-            >
-              {allDates.length === 0 && (
-                <option value="">هیچ داده‌ای موجود نیست</option>
-              )}
-              {allDates.map((date) => (
-                <option key={date} value={date}>
-                  {date}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="text-center py-6 bg-coffee-50 rounded-xl">
+        {/* Daily visits */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6 min-w-0">
+
+          <h2 className="font-bold text-gray-900 mb-4 flex items-center gap-2">
+            <Eye size={20} className="text-coffee-600" />
+            بازدید بر اساس تاریخ
+          </h2>
+
+          <select
+            value={selectedDate}
+            onChange={(event) =>
+              setSelectedDate(event.target.value)
+            }
+            className="w-full border border-gray-200 rounded-xl p-3 bg-white text-sm"
+          >
+            {allDates.map((date) => (
+              <option key={date} value={date}>
+                {date}
+              </option>
+            ))}
+          </select>
+
+          <div className="text-center py-8 mt-4 bg-coffee-50 rounded-xl">
             <div className="text-4xl font-bold text-coffee-700">
-              {selectedDateVisits}
+              {formatNumber(selectedDateVisits)}
             </div>
-            <div className="text-sm text-coffee-500 mt-1">
+
+            <div className="text-sm text-coffee-600 mt-2">
               بازدید در {selectedDate}
             </div>
           </div>
         </div>
 
-        {/* نمودار وضعیت مقالات */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-          <h3 className="font-bold text-gray-900 mb-6 flex items-center gap-2">
-            <BarChart3 size={18} className="text-brand-600" /> وضعیت مقالات
-          </h3>
+        {/* Article status */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6 min-w-0">
+
+          <h2 className="font-bold text-gray-900 mb-6 flex items-center gap-2">
+            <BarChart3 size={20} className="text-brand-600" />
+            وضعیت مقالات
+          </h2>
+
           <div className="space-y-6">
+
             <div>
-              <div className="flex justify-between mb-2 text-sm">
-                <span className="text-gray-600 flex items-center gap-1">
-                  <CheckCircle2 size={14} className="text-green-500" /> منتشر
-                  شده
+              <div className="flex justify-between gap-2 mb-2 text-sm">
+                <span className="flex items-center gap-1 text-gray-600">
+                  <CheckCircle2 size={15} className="text-green-500" />
+                  منتشر شده
                 </span>
+
                 <span className="font-bold">
-                  {publishedPosts} ({publishedPercent}%)
+                  {formatNumber(publishedPosts)}
+                  {" "}
+                  ({formatNumber(publishedPercent)}٪)
                 </span>
               </div>
-              <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+
+              <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-green-500 rounded-full"
                   style={{ width: `${publishedPercent}%` }}
                 />
               </div>
             </div>
+
             <div>
-              <div className="flex justify-between mb-2 text-sm">
-                <span className="text-gray-600 flex items-center gap-1">
-                  <Clock size={14} className="text-orange-500" /> پیش‌نویس
+              <div className="flex justify-between gap-2 mb-2 text-sm">
+                <span className="flex items-center gap-1 text-gray-600">
+                  <Clock size={15} className="text-orange-500" />
+                  پیش‌نویس
                 </span>
+
                 <span className="font-bold">
-                  {draftPosts} ({draftPercent}%)
+                  {formatNumber(draftPosts)}
+                  {" "}
+                  ({formatNumber(draftPercent)}٪)
                 </span>
               </div>
-              <div className="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+
+              <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-orange-400 rounded-full"
                   style={{ width: `${draftPercent}%` }}
                 />
               </div>
             </div>
+
           </div>
         </div>
 
-        {/* نمودار دسته‌بندی نمونه‌کارها */}
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-          <h3 className="font-bold text-gray-900 mb-6 flex items-center gap-2">
-            <PieChart size={18} className="text-accent-600" /> دسته‌بندی
-            نمونه‌کارها
-          </h3>
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <div
-              className="relative w-28 h-28 shrink-0 rounded-full"
-              style={{
-                background: `conic-gradient(
-                  #2563EB 0% ${((portfolioCategories["طراحی سایت"] || 0) / (totalPortfolio || 1)) * 100}%, 
-                  #10B981 ${((portfolioCategories["طراحی سایت"] || 0) / (totalPortfolio || 1)) * 100}% ${(((portfolioCategories["طراحی سایت"] || 0) + (portfolioCategories["برنامه‌نویسی"] || 0)) / (totalPortfolio || 1)) * 100}%,
-                  #7D5E35 ${(((portfolioCategories["طراحی سایت"] || 0) + (portfolioCategories["برنامه‌نویسی"] || 0)) / (totalPortfolio || 1)) * 100}% ${(((portfolioCategories["طراحی سایت"] || 0) + (portfolioCategories["برنامه‌نویسی"] || 0) + (portfolioCategories["وردپرس"] || 0)) / (totalPortfolio || 1)) * 100}%,
-                  #F59E0B ${(((portfolioCategories["طراحی سایت"] || 0) + (portfolioCategories["برنامه‌نویسی"] || 0) + (portfolioCategories["وردپرس"] || 0)) / (totalPortfolio || 1)) * 100}% 100%
-                )`,
-              }}
-            >
-              <div className="absolute inset-3 bg-white rounded-full flex items-center justify-center flex-col">
-                <span className="text-xl font-bold text-gray-900">
-                  {totalPortfolio}
-                </span>
-                <span className="text-[9px] text-gray-400">کل</span>
-              </div>
+        {/* Portfolio categories */}
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6 min-w-0">
+
+          <h2 className="font-bold text-gray-900 mb-6 flex items-center gap-2">
+            <PieChart size={20} className="text-brand-600" />
+            دسته‌بندی نمونه‌کارها
+          </h2>
+
+          {Object.keys(portfolioCategories).length === 0 ? (
+            <p className="text-sm text-gray-500">
+              نمونه‌کاری ثبت نشده است.
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {Object.entries(portfolioCategories).map(
+                ([category, count]) => (
+                  <div key={category}>
+                    <div className="flex justify-between gap-2 text-sm mb-2">
+                      <span className="text-gray-600">
+                        {category}
+                      </span>
+
+                      <span className="font-bold">
+                        {formatNumber(count)}
+                      </span>
+                    </div>
+
+                    <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-brand-500 rounded-full"
+                        style={{
+                          width: `${
+                            (count / Math.max(portfolio.length, 1)) * 100
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )
+              )}
             </div>
-            <div className="flex-1 space-y-2 w-full">
-              {[
-                { label: "طراحی سایت", color: "bg-blue-600" },
-                { label: "برنامه‌نویسی", color: "bg-accent-500" },
-                { label: "وردپرس", color: "bg-coffee-600" },
-                { label: "سئو", color: "bg-yellow-500" },
-              ].map((item) => (
-                <div
-                  key={item.label}
-                  className="flex items-center justify-between text-xs"
-                >
-                  <span className="flex items-center gap-1.5 text-gray-600">
-                    <span
-                      className={`w-2.5 h-2.5 rounded-full ${item.color}`}
-                    />{" "}
-                    {item.label}
-                  </span>
-                  <span className="font-semibold text-gray-900">
-                    {portfolioCategories[item.label] || 0}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
+          )}
+
         </div>
+
       </div>
 
-      {/* بازدید صفحات */}
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6">
-        <h3 className="font-bold text-gray-900 mb-6 flex items-center gap-2">
-          <Globe size={18} className="text-coffee-600" />
+      {/* Page visits */}
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 sm:p-6 min-w-0">
+
+        <h2 className="font-bold text-gray-900 mb-5 flex items-center gap-2">
+          <Globe size={20} className="text-coffee-600" />
           بازدید صفحات
-        </h3>
+        </h2>
+
         {pageVisits.length === 0 ? (
-          <div className="text-center py-6 text-gray-500 text-sm">
+          <p className="text-center text-sm text-gray-500 py-5">
             هنوز بازدیدی ثبت نشده است.
-          </div>
+          </p>
         ) : (
-          <div className="space-y-3">
-            {pageVisits.slice(0, 10).map((page, i) => {
+          <div className="space-y-4">
+            {pageVisits.slice(0, 10).map((page, index) => {
               const maxPageVisits = Math.max(
-                ...pageVisits.map((p) => p.visits),
-                1,
+                ...pageVisits.map(
+                  (item) => Number(item.visits) || 0
+                ),
+                1
               );
-              const widthPercent = (page.visits / maxPageVisits) * 100;
+
+              const width =
+                ((Number(page.visits) || 0) / maxPageVisits) * 100;
+
               return (
-                <div key={i}>
-                  <div className="flex justify-between mb-1 text-sm">
-                    <span className="text-gray-700 font-medium" dir="ltr">
+                <div key={index}>
+                  <div className="flex justify-between gap-3 text-sm mb-2">
+                    <span
+                      className="min-w-0 break-all text-gray-600"
+                      dir="ltr"
+                    >
                       {page.page}
                     </span>
-                    <span className="font-bold text-gray-900">
-                      {page.visits}
+
+                    <span className="font-bold shrink-0">
+                      {formatNumber(page.visits)}
                     </span>
                   </div>
-                  <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+
+                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-brand-500 rounded-full"
-                      style={{ width: `${widthPercent}%` }}
+                      style={{ width: `${width}%` }}
                     />
                   </div>
                 </div>
@@ -429,13 +584,19 @@ export default function AdminOverview() {
             })}
           </div>
         )}
+
       </div>
 
-      {/* آخرین فعالیت‌ها */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-            <h3 className="font-bold text-gray-900">آخرین پیام‌ها</h3>
+      {/* Recent activity */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
+
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+
+          <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+            <h2 className="font-bold text-gray-900">
+              آخرین پیام‌ها
+            </h2>
+
             <Link
               to="/admin/messages"
               className="text-xs font-semibold text-brand-600"
@@ -443,40 +604,46 @@ export default function AdminOverview() {
               مشاهده همه
             </Link>
           </div>
-          <div className="divide-y divide-gray-100 flex-1">
-            {recentMessages.length === 0 ? (
-              <div className="p-6 text-center text-gray-500 text-sm">
-                هنوز پیامی نیست.
-              </div>
-            ) : (
-              recentMessages.map((msg) => (
+
+          {messages.length === 0 ? (
+            <div className="p-6 text-center text-sm text-gray-500">
+              هنوز پیامی نیست.
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {messages.slice(0, 3).map((message, index) => (
                 <Link
-                  key={msg.id}
+                  key={message.id || index}
                   to="/admin/messages"
-                  className="block p-4 hover:bg-gray-50 transition-colors"
+                  className="block p-4 hover:bg-gray-50"
                 >
-                  <div className="flex justify-between mb-1">
-                    <span
-                      className={`text-sm ${!msg.isRead ? "font-bold" : "text-gray-700"}`}
-                    >
-                      {msg.name}
+                  <div className="flex justify-between gap-2">
+                    <span className="text-sm font-semibold">
+                      {message.name}
                     </span>
-                    <span className="text-[10px] text-gray-400">
-                      {msg.date}
+
+                    <span className="text-xs text-gray-400">
+                      {message.date}
                     </span>
                   </div>
-                  <div className="text-xs text-gray-500 truncate">
-                    {msg.subject}
-                  </div>
+
+                  <p className="text-xs text-gray-500 mt-1 truncate">
+                    {message.subject}
+                  </p>
                 </Link>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+
         </div>
 
-        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden flex flex-col">
-          <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
-            <h3 className="font-bold text-gray-900">آخرین مقالات</h3>
+        <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+
+          <div className="px-4 sm:px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+            <h2 className="font-bold text-gray-900">
+              آخرین مقالات
+            </h2>
+
             <Link
               to="/admin/blog"
               className="text-xs font-semibold text-brand-600"
@@ -484,37 +651,41 @@ export default function AdminOverview() {
               مشاهده همه
             </Link>
           </div>
-          <div className="divide-y divide-gray-100 flex-1">
-            {recentPosts.length === 0 ? (
-              <div className="p-6 text-center text-gray-500 text-sm">
-                هنوز مقاله‌ای نیست.
-              </div>
-            ) : (
-              recentPosts.map((post) => (
+
+          {posts.length === 0 ? (
+            <div className="p-6 text-center text-sm text-gray-500">
+              هنوز مقاله‌ای نیست.
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-100">
+              {posts.slice(0, 3).map((post, index) => (
                 <Link
-                  key={post.slug}
+                  key={post.slug || index}
                   to={`/admin/blog/edit/${post.slug}`}
-                  className="block p-4 hover:bg-gray-50 transition-colors"
+                  className="block p-4 hover:bg-gray-50"
                 >
-                  <div className="flex justify-between mb-1">
-                    <span className="text-sm font-semibold text-gray-800 line-clamp-1">
+                  <div className="flex justify-between gap-2">
+                    <span className="text-sm font-semibold min-w-0 truncate">
                       {post.title}
                     </span>
-                    <span className="text-[10px] text-gray-400 shrink-0">
+
+                    <span className="text-xs text-gray-400 shrink-0">
                       {post.date}
                     </span>
                   </div>
-                  <div className="flex gap-2 mt-1.5">
-                    <span className="text-[10px] bg-brand-50 text-brand-600 px-2 py-0.5 rounded">
-                      {post.categoryLabel}
-                    </span>
-                  </div>
+
+                  <span className="inline-block text-xs bg-brand-50 text-brand-600 px-2 py-1 rounded mt-2">
+                    {post.categoryLabel}
+                  </span>
                 </Link>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
+
         </div>
+
       </div>
+
     </div>
   );
 }
